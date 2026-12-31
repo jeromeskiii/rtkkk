@@ -1,0 +1,36 @@
+[filters.blood-lint]
+description = "Compact blood lint diagnostics — strip verbose symbol names, merge stderr, cap lines"
+match_command = "^(?:[^\\s]*/)?blood\\s+lint\\b"
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+]
+replace = [
+  { pattern = "(lint\\[[^\\]]+\\])\\s+\\(.+?\\): ", replacement = "$1: " },
+]
+truncate_lines_at = 180
+max_lines = 60
+on_empty = "ok: 0 lint findings"
+
+[[tests.blood-lint]]
+name = "strips verbose parenthesized symbol/test names including nested parens"
+input = """
+compiler/own/types/materialize.blood:385:9: advice lint[manual_for_else] (blood.own.BodyDomains.materialize_enum_places): manual search loop sets `named` and breaks; use `for ... else`
+compiler/own/param_storage_escape_tests.blood:1225:77: advice lint[needless_clone] (blood.own.Option (a) ValueRepr passes explicit-Copy scalar newtypes by value): copy of `std.Vec` passed to a read-borrow parameter
+"""
+expected = "compiler/own/types/materialize.blood:385:9: advice lint[manual_for_else]: manual search loop sets `named` and breaks; use `for ... else`\ncompiler/own/param_storage_escape_tests.blood:1225:77: advice lint[needless_clone]: copy of `std.Vec` passed to a read-borrow parameter"
+
+[[tests.blood-lint]]
+name = "preserves clean ok and --dead summary lines"
+input = """
+ok: 0 lint findings
+dead: none (0 definitions, 0 lines)
+total: 0 dead (0 lines), 0 only tests use it (0 lines)
+"""
+expected = "ok: 0 lint findings\ndead: none (0 definitions, 0 lines)\ntotal: 0 dead (0 lines), 0 only tests use it (0 lines)"
+
+[[tests.blood-lint]]
+name = "empty input returns clean ok message"
+input = ""
+expected = "ok: 0 lint findings"
